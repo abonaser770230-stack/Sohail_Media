@@ -1,0 +1,6 @@
+{
+  "name": "Snookita Media",
+  "description": "منصة التجارة السريعة والطلبات الموحدة عبر الويب وواتساب وانستقرام وماسنجر في اليمن، بدون تحميل تطبيق للزبون.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

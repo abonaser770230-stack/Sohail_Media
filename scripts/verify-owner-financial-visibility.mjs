@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const overview = routes.slice(routes.indexOf("app.get('/api/merchant/store/:storeId/overview'"), routes.indexOf("app.patch('/api/merchant/store/:storeId/settings'"));
+const settings = routes.slice(routes.indexOf("app.patch('/api/merchant/store/:storeId/settings'"), routes.indexOf("app.post(\n    '/api/merchant/store/:storeId/orders/:orderId/status'"));
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('owner overview returns full order profit', overview.includes('profit: Number(o.profit)'));
+check('owner overview returns full order item cost data', overview.includes('if (canSeeProfits) return item'));
+check('owner overview returns product cost price', overview.includes('costPrice: Number(p.costPrice)'));
+check('owner overview returns wallet numbers', overview.includes('walletNumbersJson: canSeeProfits ? (store.walletNumbersJson || {})'));
+check('owner settings response retains notification and wallet fields', settings.includes('notifyWhatsappPhone') && settings.includes('walletNumbersJson'));
+check('employee permission redaction helpers are removed', !routes.includes('loadStaffPermissionsFromDb') && !routes.includes('staffPerms'));
+console.log('Owner financial visibility checks: 6/6 passed');

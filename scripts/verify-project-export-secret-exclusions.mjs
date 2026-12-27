@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source = fs.readFileSync('src/server/exportService.ts', 'utf8');
+const section = source.slice(source.indexOf('const ZIP_EXCLUDED_DIRS'), source.indexOf('export function listAllProjectFiles'));
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('environment secrets remain excluded while .env.example is allowed', section.includes("lower === '.env.example'") && section.includes("lower.startsWith('.env.')"));
+check('private key and certificate formats are excluded', section.includes('pem|key|p12|pfx|jks|keystore|crt|cer|der|mobileprovision'));
+check('database files and dumps are excluded from project ZIP', section.includes('sqlite|sqlite3|db|dump|bak|backup'));
+check('common credential and token JSON files are excluded', section.includes('credentials.json') && section.includes('service-account.json') && section.includes('client_secret'));
+check('secret-bearing directories are excluded', section.includes("'.ssh'") && section.includes("'secrets'") && section.includes("'credentials'"));
+check('ZIP export still rejects symbolic links and path escapes', source.includes('entry.isSymbolicLink()') && source.includes("fullPath.startsWith(root + path.sep)"));
+console.log('Project export secret exclusion checks: 6/6 passed');

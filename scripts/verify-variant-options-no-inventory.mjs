@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const service = fs.readFileSync('src/server/orderService.ts', 'utf8');
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const schema = fs.readFileSync('src/db/schema.ts', 'utf8');
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('order service has no inventory reservation or restoration', !service.includes('inventoryMovements') && !service.includes('stockQty') && !service.includes('availableQty'));
+check('product variants retain their attributes and price', schema.includes("pgTable('product_variants'") && schema.includes('attributesJson') && schema.includes('price: numeric'));
+check('variant API continues to return attributes and prices', routes.includes("'/api/store/:identifier/product/:productId/variants'") && routes.includes('attributes: v.attributesJson') && routes.includes('price: Number(v.price'));
+check('order item variant identity is retained for order history', schema.includes('variantId: integer') && schema.includes('variantLabel: text'));
+check('variant writes no longer read or persist quantities', !routes.includes('stockQty') && !routes.includes('stock_qty'));
+console.log('Variant-without-inventory checks: 5/5 passed');

@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const seed = fs.readFileSync('src/server/seed.ts', 'utf8');
+const audit = fs.readFileSync('scripts/audit-tenant-integrity.sql', 'utf8');
+const routeStart = routes.indexOf("'/api/merchant/store/:storeId/apply-template'");
+assert.notEqual(routeStart, -1, 'template route exists');
+const route = routes.slice(routeStart, routeStart + 2600);
+assert.match(route, /b\.mode === 'replace'/, 'replace mode is explicitly supported');
+assert.match(route, /db\.transaction\(async \(tx\) => \{[\s\S]*?tx\.delete\(categories\)[\s\S]*?applySectorTemplate3Level\(storeId, sectorKey, tx\)/, 'replace deletion and template reseed are atomic');
+assert.match(seed, /executor: Pick<typeof db, 'select' \| 'insert'> = db/, 'template helper accepts transaction executor');
+assert.match(seed, /const existingCats = await executor[\s\S]*?const existingProds = await executor/, 'template reads run through transaction executor');
+assert.match(route, /applySectorTemplate3Level\(storeId, sectorKey\)/, 'template is reapplied after deletion');
+assert.doesNotMatch(seed, /db\.delete\(products\).*storeId/s, 'template helper does not perform unscoped deletes');
+assert.match(audit, /^-- READ-ONLY/m, 'audit SQL remains read-only');
+assert.match(audit, /product_category_cross_store/, 'audit checks product/category tenant consistency');
+console.log('Catalog replacement checks: 9/9 passed');

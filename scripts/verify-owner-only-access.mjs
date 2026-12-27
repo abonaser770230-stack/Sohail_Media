@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const security = fs.readFileSync('src/server/securityService.ts', 'utf8');
+const schema = fs.readFileSync('src/db/schema.ts', 'utf8');
+const migration = fs.readFileSync('migrations/004_remove_staff_system.sql', 'utf8');
+const ui = fs.readFileSync('src/pages/StoreAdminPage.tsx', 'utf8');
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('central store access admits only owner or platform developer', routes.includes("req.merchantSession.role === 'owner'") && routes.includes("req.merchantSession.role === 'super_admin'") && !routes.includes("req.merchantSession.role === 'staff'"));
+check('session tokens accept only owner and super-admin roles', security.includes("!['super_admin', 'owner'].includes(parsed.role)") && !security.includes("'owner' | 'staff'"));
+check('legacy employee accounts cannot request or verify a new OTP session', security.includes("account.role !== 'super_admin' && account.role !== 'owner'"));
+check('staff permission table and JSON column are removed from active schema', !schema.includes("pgTable('permissions'") && !schema.includes('permissionsJson'));
+check('manual migration removes legacy staff accounts and permission data', migration.includes("COALESCE(role, '')) = 'staff'") && migration.includes('DROP TABLE IF EXISTS public.permissions') && migration.includes('DROP COLUMN IF EXISTS permissions_json'));
+check('staff management UI is removed', !ui.includes("setActiveTab('staff')") && !ui.includes('إدارة الموظفين'));
+check('owner can manage product price and cost fields', routes.includes('costPrice: Number(created.costPrice)') && routes.includes('costPrice: Number(updated.costPrice)'));
+console.log('Legacy staff removal checks: 7/7 passed');

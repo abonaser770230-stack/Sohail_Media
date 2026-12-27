@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const order = fs.readFileSync('src/server/orderService.ts', 'utf8');
+const notifications = fs.readFileSync('src/server/notifications.ts', 'utf8');
+const status = order.slice(order.indexOf('export async function updateOrderStatusTransaction'));
+const escalation = notifications.slice(notifications.indexOf('export async function escalateUnacceptedOrders'));
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('status transitions acquire per-order transaction advisory lock before row read', status.indexOf('pg_advisory_xact_lock(741852966') >= 0 && status.indexOf('pg_advisory_xact_lock(741852966') < status.indexOf('.from(orders)'));
+check('escalation acquires the same per-order advisory lock', escalation.includes("'SELECT pg_try_advisory_lock($1, $2) AS locked'") && escalation.includes('[741852966, order.id]'));
+check('escalation rechecks status after acquiring lock', escalation.indexOf('pg_try_advisory_lock($1, $2)') < escalation.indexOf('currentOrder.status !== \'received\''));
+check('escalation releases per-order lock in finally', escalation.includes("'SELECT pg_advisory_unlock($1, $2)'"));
+check('global scheduler lock remains separate from per-order lock', escalation.includes('[741852964]') && !status.includes('741852964'));
+check('successful escalation flag update is conditional on still-received state', escalation.includes("eq(orders.status, 'received')") && escalation.includes('eq(orders.escalationSent, false)'));
+console.log('Escalation/status concurrency checks: 6/6 passed');

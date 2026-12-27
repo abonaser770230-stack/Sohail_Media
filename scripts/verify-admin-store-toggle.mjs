@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const ui = fs.readFileSync('src/pages/AdminStoresPage.tsx', 'utf8');
+const patch = routes.slice(routes.indexOf("app.patch('/api/admin/stores/:storeId'"), routes.indexOf("app.delete('/api/admin/stores/:storeId'"));
+const check = (name, condition) => { assert.ok(condition, name); console.log(`PASS ${name}`); };
+check('store status update requires super-admin authentication', patch.includes('requireAuth, requireAdmin'));
+check('status update accepts active and suspended values', patch.includes("status?: 'active' | 'pending' | 'suspended'") && patch.includes('status: b.status !== undefined ? b.status : undefined'));
+check('turn-off control suspends store and activates emergency lock', ui.includes("status: nextStatus, emergencyLocked: nextStatus !== 'active'"));
+check('developer dashboard renders per-store start/stop controls', ui.includes('إيقاف المتجر فوراً') && ui.includes('تشغيل المتجر'));
+check('store status change is audited', patch.includes('STORE_SUSPENDED') && patch.includes('STORE_ACTIVATED'));
+console.log('Admin store toggle checks: 5/5 passed');

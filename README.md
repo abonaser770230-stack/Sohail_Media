@@ -1,11 +1,106 @@
-<div align="center">
+# Wasel - باب اليمن 🏪🚀
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+منصة **واصل (Wasel - باب اليمن)** للتجارة السريعة والطلبات الموحدة في اليمن عبر الويب وبوت المحادثة التفاعلي (واتساب، انستقرام، ماسنجر، وصفحة المتجر المباشرة)، بدون تحميل أي تطبيق للزبون.
 
-  <h1>Built with AI Studio</h2>
+---
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## ✨ المسارات والصفحات الرئيسية
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+| المسار | الوصف |
+| :--- | :--- |
+| `/` أو `/store/bab-al-yaman` | صفحة المتجر المباشرة للزبون (تصفح، بحث، أقسام، مفضلة، سلة، دفع، وبوت الطلب التفاعلي) |
+| `/track/WS-1001` | تتبع حالة الطلب لحظياً خطوة بخطوة مع تقييم المتجر بعد التوصيل |
+| `/store-admin` | لوحة تحكم التاجر (الطلبات، المنتجات، الأقسام، البوت، المصروفات، الكوبونات، الإحصائيات) |
+| `/admin/stores` | بوابة مطور النظام لإدارة المتاجر (محمية بحساب المطور `role=admin`) |
+| `/privacy` | صفحة سياسة الخصوصية |
+| `/data-deletion` | صفحة تعليمات حذف البيانات |
 
-</div>
+---
+
+## 🛠️ متطلبات التشغيل
+
+- **Node.js** إصدار `20+` أو `22+`
+- قاعدة بيانات **PostgreSQL**
+- إعداد **Firebase Authentication** لتسجيل دخول التاجر ومطور النظام (`firebase-applet-config.json`)
+
+---
+
+## ⚙️ متغيرات البيئة (Environment Variables)
+
+انسخ ملف `.env.example` إلى `.env` واضبط القيم المطلوبة:
+
+```bash
+cp .env.example .env
+```
+
+أهم المتغيرات (يجب إعداد مفاتيح الأمان قبل النشر):
+- `SQL_HOST`, `SQL_DB_NAME`, `SQL_USER`, `SQL_PASSWORD`: اتصال PostgreSQL الأساسي الذي يستخدمه خادم التطبيق.
+- `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD`: بيانات اختيارية بصلاحيات أعلى لعمليات التهيئة/الترحيل المحدودة؛ لا تستخدم حساب المدير كحساب تشغيل يومي.
+- `SUPABASE_DB_URL` أو `DATABASE_URL`: رابط PostgreSQL مباشر اختياري لعمليات مخطط Supabase فقط؛ لا يحل محل متغيرات `SQL_*` لاتصال Drizzle الأساسي.
+- `APP_URL`: رابط الموقع المنشور (مثال: `https://your-domain.com`)
+- `DEVELOPER_ADMIN_EMAIL`: بريد مطور النظام المصرح له بدخول `/admin/stores`
+- `TOKEN_ENCRYPTION_KEY`: مفتاح عشوائي مستقل (32 حرفاً فأكثر) لتشفير توكنات القنوات في قاعدة البيانات
+- `SESSION_SECRET`: مفتاح عشوائي مستقل (32 حرفاً فأكثر) لتوقيع جلسات الدخول؛ لا تستخدم كلمة مرور قاعدة البيانات بدلاً منه
+- `SUPER_ADMIN_BOOTSTRAP_SECRET`: مفتاح تهيئة أولية لمرة واحدة لإعداد كلمة مرور المدير الرئيسي؛ مطلوب فقط قبل أول إعداد
+- `ULTRAMSG_INSTANCE_ID` و`ULTRAMSG_TOKEN`: بوابة واتساب لرموز الدخول والتنبيهات
+- `TEXTBEE_API_KEY` و`TEXTBEE_DEVICE_ID` أو بيانات `TWILIO_*`: بوابة SMS احتياطية لرموز الدخول والتصعيد. يتطلب TextBee هاتف Android متصلاً بشريحة وصلاحية إرسال SMS واتصالاً مستمراً؛ قبول المزود للرسالة لا يثبت وصولها النهائي للهاتف.
+- `SUPABASE_SERVICE_ROLE_KEY`: مفتاح خادم سري لمزامنة Supabase؛ لا تضعه في متغيرات الواجهة أو ملفات `VITE_*`
+- `AUTO_APPLY_SUPABASE_SCHEMA`: اتركه `false` افتراضياً؛ لا تفعّله إلا بعد مراجعة السكربت وأخذ نسخة احتياطية وموافقة صريحة
+- `GEMINI_API_KEY`: مفتاح Gemini API (اختياري لميزات الذكاء الاصطناعي)
+- `TELEGRAM_BOT_TOKEN` / `TWILIO_*` / `TEXTBEE_*`: اختياري للتنبيهات الفورية وتصعيد الطلبات غير المقبولة بعد 5 دقائق
+
+---
+
+## 💻 التشغيل المحلي (Local Development)
+
+1. **تثبيت الحزم:**
+   ```bash
+   npm install
+   ```
+
+2. **تشغيل خادم التطوير (الواجهة + الـ Backend معاً على المنفذ `3000`):**
+   ```bash
+   npm run dev
+   ```
+
+3. **فحص الأنواع (TypeScript Check):**
+   ```bash
+   npm run lint
+   ```
+
+4. **بناء نسخة الإنتاج:**
+   ```bash
+   npm run build
+   ```
+
+5. **تشغيل نسخة الإنتاج:**
+   ```bash
+   NODE_ENV=production npm start
+   ```
+
+---
+
+## 🚀 النشر (Deployment)
+
+### 1) النشر المباشر عبر Google AI Studio (موصى به)
+يدعم المشروع العمل الكامل (الواجهة + Express API + Cloud SQL PostgreSQL + Firebase Auth) مباشرة من زر **Publish** في AI Studio دون إعدادات إضافية.
+
+### 2) النشر على Vercel
+تم تجهيز ملفي `vercel.json` و `api/index.ts` لدعم بناء الواجهة في `dist/` وتشغيل مسارات `/api/*` تلقائياً:
+1. ارفع المشروع إلى GitHub ثم اربطه بـ Vercel.
+2. أضف متغيرات البيئة (`DATABASE_URL`, `DEVELOPER_ADMIN_EMAIL`, `TOKEN_ENCRYPTION_KEY`, `APP_URL`) في إعدادات **Environment Variables** في Vercel.
+3. تأكد من استخدام `npm run build` ومجلد الإخراج `dist` (مضبوط تلقائياً في `vercel.json`) ثم اضغط **Deploy**.
+
+### 3) النشر على Netlify
+تم تجهيز ملف `netlify.toml` لبناء الواجهة وتوجيه جميع المسارات (`/store/*`, `/track/*`, `/store-admin`, `/admin/stores`) إلى `index.html`:
+1. اربط المستودع بـ Netlify (أمر البناء `npm run build` ومجلد النشر `dist`).
+2. لربط الـ API الخلفية عند استضافة الخادم بشكل منفصل، فعّل قاعدة إعادة التوجيه `/api/*` داخل `netlify.toml` مع رابط الخادم الخلفي.
+3. اضغط **Deploy site**.
+
+### النسخ الاحتياطي
+
+- خدمة النسخ تنشئ لقطة متسقة من جميع جداول `public` داخل معاملة `REPEATABLE READ READ ONLY`، ثم تشفر الملف بصيغة AES-256-GCM قبل حفظه بامتداد `.json.enc` وصلاحيات ملفات خاصة.
+- يلزم ضبط `TOKEN_ENCRYPTION_KEY` بمفتاح عشوائي ثابت وطويل؛ فقدان المفتاح يعني عدم القدرة على فك النسخ المشفرة.
+- النسخ تحفظ حالياً على القرص المحلي للخادم؛ لا تعتبرها نسخة خارجية/مقاومة لفقدان الخادم.
+- يمكن للمدير فحص سلامة النسخة عبر `GET /api/admin/backups/:backupId/verify`؛ هذا الفحص لا يستعيد البيانات ولا يعدّل قاعدة البيانات.
+- لا توجد حتى الآن واجهة استعادة تلقائية داخل التطبيق. يجب اختبار إجراء استعادة منفصل على بيئة تجريبية قبل الاعتماد على هذه النسخ في خطة التعافي.

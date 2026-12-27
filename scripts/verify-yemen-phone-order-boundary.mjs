@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const order = fs.readFileSync('src/server/orderService.ts', 'utf8');
+const bot = fs.readFileSync('src/server/botEngine.ts', 'utf8');
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('central order service imports Yemen phone normalizer', order.includes('normalizeYemenPhone, PAYMENT_METHODS'));
+check('central order service rejects invalid Yemen phone numbers', order.includes('const customerPhone = normalizeYemenPhone(rawCustomerPhone)') && order.includes('!customerPhone'));
+check('central order service stores normalized phone for customer/order records', order.includes('customerPhone,') && !order.includes('input.customerPhone.trim()'));
+check('bot checkout requires valid Yemen phone on every channel', bot.includes('if (!validPhone) {') && !bot.includes('if (!validPhone && channel === \'web\')'));
+check('bot checkout explains phone is required for order tracking', bot.includes('حتى نتمكن من تأكيد الطلب وتتبع التوصيل'));
+check('tracking verification normalizes Yemen number formats before comparing', routes.includes('const normalizedYemenPhone = normalizeYemenPhone(raw)') && routes.includes('if (normalizedYemenPhone) return normalizedYemenPhone'));
+console.log('Yemen phone order boundary checks: 6/6 passed');

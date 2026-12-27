@@ -1,0 +1,13 @@
+Snookita (سهيل AI) — Full Project Backup
+Exported at: 2026-12-24T19:27:30.297Z
+Total source/asset files: 100
+Database dump included: No
+
+Excluded for safety/size:
+- node_modules, .git, dist, dev-dist, .aistudio, backups
+- .env secrets (.env.example is included)
+
+How to run locally:
+1. Copy .env.example to .env and fill your own keys/DATABASE_URL.
+2. Run: npm install
+3. Run: npm run dev

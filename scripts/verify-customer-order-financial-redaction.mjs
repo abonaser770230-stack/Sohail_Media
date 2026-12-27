@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const create = routes.slice(routes.indexOf("app.post('/api/store/:identifier/orders'"), routes.indexOf('// ---------------------------------------------------------------------------\n  // 3. Order Tracking Routes'));
+const tracking = routes.slice(routes.indexOf("app.post('/api/track/:orderNumber/verify'"), routes.indexOf('// Post-delivery once-only item rating endpoint'));
+const cancel = routes.slice(routes.indexOf("app.post('/api/track/:orderNumber/cancel-request'"), routes.indexOf('// Public cached Yemeni units endpoint'));
+const serializer = routes.slice(routes.indexOf('function sanitizeOrderForCustomer'), routes.indexOf('function formatPgSaveError'));
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('customer order serializer removes top-level profit', serializer.includes('profit: _hiddenProfit'));
+check('customer order serializer removes nested item costPrice', serializer.includes('costPrice: _hiddenItemCost'));
+check('public order creation uses customer-safe serializer', create.includes('order: sanitizeOrderForCustomer(order)'));
+check('tracking response uses customer-safe order serializer', tracking.includes('sanitizeOrderForCustomer(order)'));
+check('tracking order_items response strips costPrice and profitPerItem', tracking.includes('costPrice: _hiddenItemCost') && tracking.includes('profitPerItem: _hiddenItemProfit'));
+check('tracking response does not return raw order_items', !tracking.includes('        items,\n'));
+check('customer cancellation response returns only order number and status', cancel.includes('orderNumber: cancelled.orderNumber, status: cancelled.status') && !cancel.includes('order: cancelled'));
+check('customer order API does not serialize raw order object', !create.includes('json({ order })'));
+check('customer order response still retains order number for confirmation UX', create.includes('sanitizeOrderForCustomer(order)'));
+console.log('Customer order financial redaction checks: 9/9 passed');

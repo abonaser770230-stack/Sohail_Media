@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const routes = fs.readFileSync('src/server/routes.ts', 'utf8');
+const cancel = routes.slice(routes.indexOf("app.post('/api/track/:orderNumber/cancel-request'"), routes.indexOf('// Public cached Yemeni units endpoint'));
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('cancel request has per-IP rate limiting', cancel.includes("'cancel-request', 20, 15 * 60 * 1000"));
+check('cancel request verifies the order phone before and after row lock', cancel.includes('isTrackingPhoneValid(order.customerPhone, body?.customerPhone)') && cancel.includes('isTrackingPhoneValid(lockedOrder.customerPhone, body?.customerPhone)'));
+check('cancel request locks and re-reads the order inside a transaction', cancel.includes('db.transaction(async (tx)') && cancel.includes('FOR UPDATE') && cancel.includes('lockedOrder'));
+check('terminal order states reject cancellation', cancel.includes("lockedOrder.status === 'delivered' || lockedOrder.status === 'rejected'"));
+check('received orders use the existing transactional restock cancellation flow', cancel.includes("result.kind === 'AUTO_CANCEL'") && cancel.includes('updateOrderStatusTransaction'));
+check('later-stage cancellation requests are idempotent', cancel.includes('lockedOrder.cancelRequestNote') && cancel.includes("result.kind === 'DUPLICATE'") && cancel.includes('res.status(409)'));
+check('request note and merchant notification are committed together', cancel.indexOf('tx.update(orders)') < cancel.indexOf('tx.insert(notifications)') && cancel.includes('db.transaction(async (tx)'));
+check('duplicate cancellation does not insert a second notification', cancel.includes("if (String(lockedOrder.cancelRequestNote || '').trim()) return { kind: 'DUPLICATE' as const }"));
+console.log('Cancel request idempotency checks: 8/8 passed');

@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const service = fs.readFileSync('src/server/orderService.ts', 'utf8');
+const schema = fs.readFileSync('src/db/schema.ts', 'utf8');
+const check = (name, ok) => { assert.ok(ok, name); console.log(`PASS ${name}`); };
+check('order status transactions retain row locking', service.includes('FOR UPDATE') || service.includes(".for('update')"));
+check('order creation keeps item quantities and product references', schema.includes('quantity: integer') && schema.includes('productId: integer'));
+check('rejected orders no longer restore inventory quantities', !service.includes('inventory') && !service.includes('stockQty'));
+check('historical variant id and label are preserved on order items', schema.includes('variantId: integer') && schema.includes('variantLabel: text'));
+console.log('Order flow without inventory checks: 4/4 passed');
